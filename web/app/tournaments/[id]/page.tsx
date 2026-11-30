@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,6 +17,8 @@ import {
   ChevronRight,
 } from "lucide-react";
 import Link from "next/link";
+import { PickemTab } from "@/components/tournaments/PickemTab";
+import { ParticipantsTab } from "@/components/tournaments/ParticipantsTab";
 
 // Données fictives des matchs groupés par tours
 const MOCK_ROUNDS = [
@@ -55,13 +58,15 @@ const MOCK_ROUNDS = [
   },
 ];
 
-export default function TournamentDetailPage({
+async function TournamentContent({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  const { id } = await params;
+
   const tournament = {
-    id: params.id,
+    id,
     name: "Lille Smash Ultimate - Winter",
     game: "Super Smash Bros Ultimate",
     status: "En cours",
@@ -235,17 +240,31 @@ export default function TournamentDetailPage({
         </TabsContent>
 
         <TabsContent value="participants" className="mt-6">
-          <Card className="border-border/50 bg-card/30 p-8 text-center text-muted-foreground">
-            Liste des participants inscrits.
-          </Card>
+          <ParticipantsTab />
         </TabsContent>
 
         <TabsContent value="pickem" className="mt-6">
-          <Card className="border-border/50 bg-card/30 p-8 text-center text-muted-foreground">
-            Questions Pick&apos;em personnalisées par l&apos;administrateur.
-          </Card>
+          <PickemTab />
         </TabsContent>
       </Tabs>
     </div>
+  );
+}
+
+export default function TournamentDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <div className="max-w-7xl mx-auto p-8 text-muted-foreground animate-pulse">
+          Chargement du tournoi...
+        </div>
+      }
+    >
+      <TournamentContent params={params} />
+    </Suspense>
   );
 }
