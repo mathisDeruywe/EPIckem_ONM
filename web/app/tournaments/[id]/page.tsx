@@ -19,6 +19,7 @@ import {
 import Link from "next/link";
 import { PickemTab } from "@/components/tournaments/PickemTab";
 import { ParticipantsTab } from "@/components/tournaments/ParticipantsTab";
+import { BracketTab } from "@/components/tournaments/BracketTab";
 
 // Données fictives des matchs groupés par tours
 const MOCK_ROUNDS = [
@@ -137,15 +138,7 @@ async function TournamentContent({
 
         {/* Contenu : Arbre Graphique */}
         <TabsContent value="tree" className="mt-6">
-          <Card className="border-border/50 bg-card/30 min-h-100 flex items-center justify-center">
-            <div className="text-center text-muted-foreground">
-              <Trophy className="w-12 h-12 mx-auto mb-4 text-primary/50" />
-              <p>
-                L&apos;intégration de la librairie d&apos;arbre graphique (ex:
-                react-tournament-bracket) se fera ici.
-              </p>
-            </div>
-          </Card>
+          <BracketTab />
         </TabsContent>
 
         {/* Contenu : Liste des matchs (Accessibilité WCAG) */}
@@ -164,7 +157,6 @@ async function TournamentContent({
               className="space-y-4"
               aria-labelledby={`heading-${round.name}`}
             >
-              {/* Titre de niveau 3 pour structurer la page pour les lecteurs d'écran */}
               <h3
                 id={`heading-${round.name}`}
                 className="text-xl font-semibold border-b border-border/50 pb-2 text-primary"
@@ -179,7 +171,6 @@ async function TournamentContent({
                     className="border-border/50 bg-card/50 hover:border-primary/50 transition-colors"
                   >
                     <CardContent className="p-4 flex flex-col justify-between h-full gap-4">
-                      {/* En-tête du match : Statut */}
                       <div className="flex justify-between items-center">
                         <span className="text-xs font-mono text-muted-foreground">
                           Match #{match.id}
@@ -222,7 +213,6 @@ async function TournamentContent({
                         </div>
                       </div>
 
-                      {/* Action accessible au clavier */}
                       <Button
                         variant="ghost"
                         className="w-full mt-auto justify-between group"
