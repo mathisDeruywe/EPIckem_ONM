@@ -458,6 +458,20 @@ export function PlayerDashboard() {
                           </>
                         )}
                       </Button>
+
+                      <Link href={`/player/teams/${team.id}`}>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="gap-1.5"
+                        >
+                          Gérer
+                          <ExternalLink
+                            className="w-3.5 h-3.5"
+                            aria-hidden="true"
+                          />
+                        </Button>
+                      </Link>
                     </div>
 
                     <div className="space-y-1.5">
