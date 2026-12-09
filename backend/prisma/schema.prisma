@@ -1,0 +1,104 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  PLAYER
+  SPECTATOR
+}
+
+enum StatDataType {
+  NUMBER
+  BOOLEAN
+  STRING
+  SELECT
+}
+
+enum AuditAction {
+  USER_REGISTERED
+  USER_LOGIN_FAILED
+  USER_ROLE_UPDATED
+  GAME_CREATED
+  GAME_UPDATED
+  GAME_DELETED
+  GAME_STAT_CREATED
+  GAME_STAT_DELETED
+  SCORE_CORRECTED
+  DISPUTE_RESOLVED
+  PICKEM_CREATED
+  PICKEM_RESOLVED
+}
+
+model User {
+  id            String         @id @default(uuid())
+  email         String         @unique
+  username      String         @unique
+  passwordHash  String
+  role          Role           @default(SPECTATOR)
+  isActive      Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  refreshTokens RefreshToken[]
+  auditLogs     AuditLog[]
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  tokenHash String    @unique
+  userId    String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Game {
+  id          String     @id @default(uuid())
+  name        String     @unique
+  slug        String     @unique
+  description String?
+  category    String?
+  isActive    Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  stats       GameStat[]
+}
+
+model GameStat {
+  id               String       @id @default(uuid())
+  gameId           String
+  key              String
+  label            String
+  dataType         StatDataType
+  options          Json?
+  isPickemEligible Boolean      @default(true)
+  sortOrder        Int          @default(0)
+  createdAt        DateTime     @default(now())
+  game             Game         @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@unique([gameId, key])
+  @@index([gameId])
+}
+
+model AuditLog {
+  id         String      @id @default(uuid())
+  actorId    String?
+  action     AuditAction
+  targetType String
+  targetId   String?
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime    @default(now())
+  actor      User?       @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([targetType, targetId])
+  @@index([createdAt])
+}
