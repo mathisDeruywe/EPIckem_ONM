@@ -31,6 +31,6 @@ Closes #
 
 <!-- Ajoutez des captures d'écran si vous avez modifié l'interface Web ou Mobile. -->
 
-## Notes pour le relecteur (Mathis, Henry ou Mattéo)
+## Notes pour le relecteur (Mathis, Neil ou Mattéo)
 
 <!-- Précisez s'il y a des points particuliers à vérifier ou des commandes spécifiques à lancer pour tester. -->
