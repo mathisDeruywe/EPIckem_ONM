@@ -32,6 +32,10 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { AdminPickemManager } from "@/components/admin/AdminPickemManager";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { AdminGamesManager } from "@/components/admin/AdminGamesManager";
+import { AdminUsersManager } from "@/components/admin/AdminUsersManager";
+import { AdminAuditLogs } from "@/components/admin/AdminAuditLogs";
 
 interface AdminTournament {
   id: string;
@@ -78,6 +82,8 @@ const INITIAL_TOURNAMENTS: AdminTournament[] = [
 ];
 
 export function AdminDashboard() {
+  const { user, isLoading: authLoading } = useAuth();
+
   const [tournaments, setTournaments] =
     useState<AdminTournament[]>(INITIAL_TOURNAMENTS);
   const [activeTab, setActiveTab] = useState("list");
@@ -89,6 +95,31 @@ export function AdminDashboard() {
   const [format, setFormat] = useState("Double Élimination");
   const [date, setDate] = useState("");
   const [maxPlayers, setMaxPlayers] = useState("32");
+
+  if (authLoading) {
+    return (
+      <div className="p-8 text-muted-foreground animate-pulse">
+        Vérification des droits...
+      </div>
+    );
+  }
+
+  if (!user || user.role !== "ADMIN") {
+    return (
+      <Card className="border-destructive/40 bg-destructive/10 p-8 text-center space-y-4">
+        <h1 className="text-2xl font-bold text-destructive">
+          Accès réservé aux administrateurs
+        </h1>
+        <p className="text-muted-foreground">
+          Connectez-vous avec un compte administrateur pour accéder à cet
+          espace.
+        </p>
+        <Link href="/login">
+          <Button>Se connecter</Button>
+        </Link>
+      </Card>
+    );
+  }
 
   const handleCreateTournament = (e: React.FormEvent) => {
     e.preventDefault();
@@ -200,10 +231,13 @@ export function AdminDashboard() {
 
       {/* Onglets d'administration */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-3 lg:w-100">
+        <TabsList className="flex flex-wrap h-auto gap-1 w-full lg:w-fit">
           <TabsTrigger value="list">Mes Tournois</TabsTrigger>
           <TabsTrigger value="create">Créer un tournoi</TabsTrigger>
           <TabsTrigger value="pickem">Questions Pick&apos;em</TabsTrigger>
+          <TabsTrigger value="games">Jeux</TabsTrigger>
+          <TabsTrigger value="users">Utilisateurs</TabsTrigger>
+          <TabsTrigger value="audit">Audit</TabsTrigger>
         </TabsList>
 
         {/* Liste des tournois */}
@@ -395,6 +429,18 @@ export function AdminDashboard() {
           <AdminPickemManager
             tournaments={tournaments.map((t) => ({ id: t.id, name: t.name }))}
           />
+        </TabsContent>
+
+        <TabsContent value="games" className="mt-6">
+          <AdminGamesManager />
+        </TabsContent>
+
+        <TabsContent value="users" className="mt-6">
+          <AdminUsersManager />
+        </TabsContent>
+
+        <TabsContent value="audit" className="mt-6">
+          <AdminAuditLogs />
         </TabsContent>
       </Tabs>
     </div>

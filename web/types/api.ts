@@ -16,8 +16,9 @@ export interface AuthResponse {
 export interface GameStat {
   id: string;
   name: string;
-  // Adapte selon les champs retournés par Prisma/Swagger
-  [key: string]: unknown;
+  key: string;
+  label: string;
+  dataType: "NUMBER" | "BOOLEAN" | "STRING" | "SELECT";
 }
 
 export interface Game {

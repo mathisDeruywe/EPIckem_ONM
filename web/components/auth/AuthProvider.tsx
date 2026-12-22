@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -41,35 +42,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const initialized = useRef(false);
+
   useEffect(() => {
-    let mounted = true;
+    if (initialized.current) return;
+    initialized.current = true;
 
     async function initAuth() {
       try {
-        // On tente un refresh silencieux via le cookie httpOnly au chargement
         const data = await apiFetch<{ accessToken: string }>("/auth/refresh", {
           method: "POST",
           skipAuth: true,
           skipRefresh: true,
         });
-        if (!mounted) return;
         setAccessToken(data.accessToken);
-        const me = await apiFetch<User>("/auth/me");
-        if (mounted) setUser(me);
+        const me = await apiFetch<User | { user: User }>("/auth/me");
+        const currentUser = "user" in me ? me.user : me;
+        setUser(currentUser);
       } catch {
-        if (mounted) {
-          setAccessToken(null);
-          setUser(null);
-        }
+        setAccessToken(null);
+        setUser(null);
       } finally {
-        if (mounted) setIsLoading(false);
+        setIsLoading(false);
       }
     }
 
     initAuth();
-    return () => {
-      mounted = false;
-    };
   }, []);
 
   const login = useCallback(async (identifier: string, password: string) => {
