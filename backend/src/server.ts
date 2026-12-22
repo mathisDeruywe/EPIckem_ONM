@@ -23,6 +23,7 @@ export async function buildServer() {
   await app.register(cors, {
     origin: env.CORS_ORIGIN,
     credentials: true,
+    methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   });
   await app.register(rateLimit, {
     max: 120,
@@ -40,7 +41,8 @@ export async function buildServer() {
     openapi: {
       info: {
         title: "Tournament & Pick'em API",
-        description: "Core backend API for tournament management, predictions, and live rankings",
+        description:
+          "Core backend API for tournament management, predictions, and live rankings",
         version: "0.1.0",
       },
       components: {
@@ -61,10 +63,14 @@ export async function buildServer() {
 
   await registerErrorHandler(app);
 
-  app.get("/health", { schema: { tags: ["Health"] } }, async (_request, reply) => {
-    await prisma.$queryRaw`SELECT 1`;
-    return reply.status(200).send({ status: "ok" });
-  });
+  app.get(
+    "/health",
+    { schema: { tags: ["Health"] } },
+    async (_request, reply) => {
+      await prisma.$queryRaw`SELECT 1`;
+      return reply.status(200).send({ status: "ok" });
+    },
+  );
 
   await app.register(authRoutes, { prefix: "/api/v1/auth" });
   await app.register(gamesRoutes, { prefix: "/api/v1/games" });
@@ -84,7 +90,9 @@ async function start() {
   }
 }
 
-const isMain = process.argv[1]?.endsWith("server.ts") || process.argv[1]?.endsWith("server.js");
+const isMain =
+  process.argv[1]?.endsWith("server.ts") ||
+  process.argv[1]?.endsWith("server.js");
 if (isMain) {
   start();
 }
