@@ -75,7 +75,7 @@ export default function LoginPage() {
       if (user.role === "ADMIN") {
         router.push("/admin");
       } else {
-        router.push("/");
+        router.push("/player");
       }
     } catch (err) {
       if (err instanceof ApiError) {

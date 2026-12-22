@@ -1,6 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { apiFetch } from "@/lib/api";
 import Link from "next/link";
 import {
   Card,
@@ -13,6 +16,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Trophy,
@@ -45,6 +55,11 @@ interface PlayerTeam {
   game: string;
   inviteCode: string;
   members: string[];
+}
+
+interface Game {
+  id?: string;
+  name: string;
 }
 
 const INITIAL_REGISTRATIONS: PlayerTournament[] = [
@@ -88,10 +103,14 @@ const INITIAL_TEAMS: PlayerTeam[] = [
 ];
 
 export function PlayerDashboard() {
+  const router = useRouter();
+  const { user, isLoading: authLoading } = useAuth();
+
   const [registrations, setRegistrations] = useState<PlayerTournament[]>(
     INITIAL_REGISTRATIONS,
   );
   const [teams, setTeams] = useState<PlayerTeam[]>(INITIAL_TEAMS);
+  const [games, setGames] = useState<Game[]>([]);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   // Formulaire création d'équipe
@@ -102,6 +121,45 @@ export function PlayerDashboard() {
   // Formulaire rejoindre une équipe
   const [joinCode, setJoinCode] = useState("");
   const [joinFeedback, setJoinFeedback] = useState<string | null>(null);
+
+  // Redirection si non connecté
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.replace("/login");
+    }
+  }, [authLoading, user, router]);
+
+  // Chargement des jeux depuis le backend (GET /api/v1/games)
+  useEffect(() => {
+    let mounted = true;
+    async function loadGames() {
+      try {
+        const data = await apiFetch<Game[] | { games: Game[] }>("/games", {
+          skipAuth: true,
+        });
+        if (!mounted) return;
+        const list = Array.isArray(data) ? data : (data.games ?? []);
+        setGames(list);
+        if (list.length > 0) {
+          setTeamGame((prev) => prev || list[0].name);
+        }
+      } catch {
+        // Si l'API ne répond pas, on garde la liste vide sans casser l'UI
+      }
+    }
+    loadGames();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  if (authLoading || !user) {
+    return (
+      <div className="p-8 text-muted-foreground animate-pulse">
+        Chargement de votre espace joueur...
+      </div>
+    );
+  }
 
   const handleCheckIn = (tournamentId: string) => {
     setRegistrations((prev) =>
@@ -128,7 +186,7 @@ export function PlayerDashboard() {
       tag: cleanTag,
       game: teamGame.trim(),
       inviteCode: randomCode,
-      members: ["Vous (Capitaine)"],
+      members: [`${user.username} (Capitaine)`],
     };
 
     setTeams((prev) => [newTeam, ...prev]);
@@ -162,10 +220,12 @@ export function PlayerDashboard() {
       {/* En-tête */}
       <div>
         <h1 className="text-4xl font-bold text-foreground tracking-tight">
-          Espace Joueur
+          Espace Joueur — {user.username}
         </h1>
         <p className="text-muted-foreground text-lg mt-1">
-          Validez vos check-in, suivez vos inscriptions et gérez vos équipes.
+          Connecté en tant que{" "}
+          <span className="text-primary font-medium">{user.email}</span> (
+          {user.role}).
         </p>
       </div>
 
@@ -364,13 +424,33 @@ export function PlayerDashboard() {
 
                     <div className="space-y-2">
                       <Label htmlFor="team-game">Jeu principal</Label>
-                      <Input
-                        id="team-game"
-                        placeholder="Ex: Valorant, League of Legends..."
-                        value={teamGame}
-                        onChange={(e) => setTeamGame(e.target.value)}
-                        required
-                      />
+                      {games.length > 0 ? (
+                        <Select
+                          value={teamGame}
+                          onValueChange={(value) => {
+                            if (value) setTeamGame(value);
+                          }}
+                        >
+                          <SelectTrigger id="team-game">
+                            <SelectValue placeholder="Choisir un jeu" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {games.map((g) => (
+                              <SelectItem key={g.id ?? g.name} value={g.name}>
+                                {g.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <Input
+                          id="team-game"
+                          placeholder="Ex: Valorant, League of Legends..."
+                          value={teamGame}
+                          onChange={(e) => setTeamGame(e.target.value)}
+                          required
+                        />
+                      )}
                     </div>
 
                     <Button type="submit" className="w-full gap-2">
