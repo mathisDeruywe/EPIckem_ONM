@@ -29,23 +29,59 @@ enum AuditAction {
   GAME_DELETED
   GAME_STAT_CREATED
   GAME_STAT_DELETED
+  TOURNAMENT_CREATED
+  TOURNAMENT_UPDATED
+  BRACKET_GENERATED
+  SCORE_SUBMITTED
   SCORE_CORRECTED
   DISPUTE_RESOLVED
   PICKEM_CREATED
   PICKEM_RESOLVED
 }
 
+enum TournamentFormat {
+  SINGLE_ELIM
+  DOUBLE_ELIM
+  ROUND_ROBIN
+}
+
+enum TournamentStatus {
+  DRAFT
+  REGISTRATION_OPEN
+  CHECK_IN
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum ParticipantStatus {
+  REGISTERED
+  CHECKED_IN
+  DISQUALIFIED
+  WITHDRAWN
+}
+
+enum MatchStatus {
+  PENDING
+  READY
+  IN_PROGRESS
+  DISPUTED
+  COMPLETED
+}
+
 model User {
-  id            String         @id @default(uuid())
-  email         String         @unique
-  username      String         @unique
-  passwordHash  String
-  role          Role           @default(SPECTATOR)
-  isActive      Boolean        @default(true)
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  refreshTokens RefreshToken[]
-  auditLogs     AuditLog[]
+  id             String                  @id @default(uuid())
+  email          String                  @unique
+  username       String                  @unique
+  passwordHash   String
+  role           Role                    @default(SPECTATOR)
+  isActive       Boolean                 @default(true)
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+  refreshTokens  RefreshToken[]
+  auditLogs      AuditLog[]
+  participations TournamentParticipant[]
+  wonMatches     Match[]                 @relation("MatchWinner")
 }
 
 model RefreshToken {
@@ -61,15 +97,16 @@ model RefreshToken {
 }
 
 model Game {
-  id          String     @id @default(uuid())
-  name        String     @unique
-  slug        String     @unique
+  id          String       @id @default(uuid())
+  name        String       @unique
+  slug        String       @unique
   description String?
   category    String?
-  isActive    Boolean    @default(true)
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  isActive    Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
   stats       GameStat[]
+  tournaments Tournament[]
 }
 
 model GameStat {
@@ -86,6 +123,80 @@ model GameStat {
 
   @@unique([gameId, key])
   @@index([gameId])
+}
+
+model Tournament {
+  id           String                  @id @default(uuid())
+  gameId       String
+  name         String
+  slug         String                  @unique
+  format       TournamentFormat        @default(SINGLE_ELIM)
+  status       TournamentStatus        @default(DRAFT)
+  bestOf       Int                     @default(3)
+  maxPlayers   Int?
+  startsAt     DateTime?
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
+  game         Game                    @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  participants TournamentParticipant[]
+  matches      Match[]
+
+  @@index([gameId, status])
+}
+
+model TournamentParticipant {
+  id           String            @id @default(uuid())
+  tournamentId String
+  userId       String
+  seed         Int?
+  status       ParticipantStatus @default(REGISTERED)
+  createdAt    DateTime          @default(now())
+  tournament   Tournament        @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  matchesA     Match[]           @relation("ParticipantA")
+  matchesB     Match[]           @relation("ParticipantB")
+
+  @@unique([tournamentId, userId])
+  @@index([tournamentId])
+}
+
+model Match {
+  id             String                 @id @default(uuid())
+  tournamentId   String
+  roundNumber    Int
+  matchNumber    Int
+  bracketSide    String                 @default("WINNERS")
+  participantAId String?
+  participantBId String?
+  winnerUserId   String?
+  status         MatchStatus            @default(PENDING)
+  disputeReason  String?
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+  tournament     Tournament             @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  participantA   TournamentParticipant? @relation("ParticipantA", fields: [participantAId], references: [id], onDelete: SetNull)
+  participantB   TournamentParticipant? @relation("ParticipantB", fields: [participantBId], references: [id], onDelete: SetNull)
+  winnerUser     User?                  @relation("MatchWinner", fields: [winnerUserId], references: [id], onDelete: SetNull)
+  rounds         MatchRound[]
+
+  @@unique([tournamentId, bracketSide, roundNumber, matchNumber])
+  @@index([tournamentId])
+}
+
+model MatchRound {
+  id          String   @id @default(uuid())
+  matchId     String
+  roundNumber Int
+  scoreA      Int      @default(0)
+  scoreB      Int      @default(0)
+  stats       Json?
+  isConfirmed Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  match       Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, roundNumber])
+  @@index([matchId])
 }
 
 model AuditLog {

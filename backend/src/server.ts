@@ -8,9 +8,11 @@ import swaggerUi from "@fastify/swagger-ui";
 import Fastify from "fastify";
 import { env } from "./config/env.js";
 import { prisma } from "./config/prisma.js";
+import { auditRoutes } from "./modules/audit/audit.routes.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 import { gamesRoutes } from "./modules/games/games.routes.js";
-import { auditRoutes } from "./modules/audit/audit.routes.js";
+import { matchesRoutes } from "./modules/matches/matches.routes.js";
+import { tournamentsRoutes } from "./modules/tournaments/tournaments.routes.js";
 import { usersRoutes } from "./modules/users/users.routes.js";
 import { registerErrorHandler } from "./plugins/error-handler.js";
 
@@ -70,6 +72,8 @@ export async function buildServer() {
   await app.register(gamesRoutes, { prefix: "/api/v1/games" });
   await app.register(usersRoutes, { prefix: "/api/v1/users" });
   await app.register(auditRoutes, { prefix: "/api/v1/audit-logs" });
+  await app.register(tournamentsRoutes, { prefix: "/api/v1/tournaments" });
+  await app.register(matchesRoutes, { prefix: "/api/v1/matches" });
 
   return app;
 }
